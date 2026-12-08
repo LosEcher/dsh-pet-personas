@@ -35,11 +35,17 @@ test('文案：每个状态都有词，unknown 不吹牛，轮换可用', () => 
   assert.ok(!/正常|没事/.test(lineFor('unknown', 0)))
 })
 
-test('事实驱动：有事实才说具体（工具名/次数/分钟/审批），没有就不说', () => {
+test('事实驱动：有事实才说具体（工具名/时长/次数/审批），没有就不说', () => {
   const withFacts = lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 3, sustainedMs: 540_000, approvalPending: true } })
   assert.match(withFacts, /连着 3 次没过/)
-  assert.match(withFacts, /9 分钟了/)
   assert.match(withFacts, /审批/)
+  // 2026-12-08：时间量只留一个，且不再出现"51840 分钟了"这种没人读的数字
+  const days = lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 44, sustainedMs: 36 * 86_400_000 } })
+  assert.match(days, /已经 36 天没翻盘了/)
+  assert.ok(!/44 次/.test(days), '有"天"就不再报次数，避免一句话两个数')
+  const hours = lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 5, sustainedMs: 5 * 3_600_000 } })
+  assert.match(hours, /已经 5 小时没翻盘了/)
+  assert.ok(!/分钟/.test(days + hours), '分钟档已删除（短时段退回次数）')
   assert.equal(lineFor({ state: 'alert', seq: 0, facts: {} }), '这个要你看一眼。', '没事实不许编数字')
   assert.ok(!/\d/.test(lineFor({ state: 'alert', seq: 1, facts: {} })), '无事实时不得出现数字')
 })

@@ -32,10 +32,16 @@ function factClause(facts = {}) {
     else if (Number(facts.runningSessions) > 0) parts.push(`${Number(facts.runningSessions)} 个会话在跑`)
   }
   if (facts.state === 'alert') {
+    // 说"多久"而不是"多少次 + 多少分钟"（2026-12-08 实测：旧文案会产出
+    // "连着 44 次没过，51840 分钟了" —— 数字都对，但没人愿意读，也没法一眼判断要不要管）。
+    // 同一句话里只留一个时间量：够一天说天，够一小时说小时，否则才退回次数。
+    const ms = Number(facts.sustainedMs)
+    const days = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 86_400_000) : 0
+    const hours = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 3_600_000) : 0
     const runs = Number(facts.failingRuns)
-    if (Number.isFinite(runs) && runs > 1) parts.push(`连着 ${runs} 次没过`)
-    const mins = Number(facts.sustainedMs) >= 60_000 ? Math.round(Number(facts.sustainedMs) / 60_000) : null
-    if (mins) parts.push(`${mins} 分钟了`)
+    if (days >= 1) parts.push(`已经 ${days} 天没翻盘了`)
+    else if (hours >= 1) parts.push(`已经 ${hours} 小时没翻盘了`)
+    else if (Number.isFinite(runs) && runs > 1) parts.push(`连着 ${runs} 次没过`)
     if (facts.approvalPending) parts.push('有个审批等你')
   }
   if (facts.state === 'happy' && Number(facts.runningSessions) === 0) parts.push('这会儿没人排队')
@@ -62,7 +68,7 @@ const LINES = {
     alert: ['有点不对：{f}。', '看一眼吧：{f}。', '这里怪怪的。'],
     sleep: ['困…', '眯了。', 'Zzz'],
     happy: ['成了。', '收工，{f}。', '搞定了。'],
-    unknown: ['看不见，别问我。', '瞎了，判不了。', '不知道，不敢说。'],
+    unknown: ['看不见，别问我。', '这会儿读不到，不敢乱说。', '不知道，不敢说。'],
   },
 }
 
@@ -73,9 +79,9 @@ const LINES = {
  */
 export const UNKNOWN_LINES = {
   stale: [
-    '数据还是{age}的，门禁大概没跑。',
-    '我手上这堆是{age}的，早就不能当真了。',
-    '最后一次是{age}，之后没人喂我。',
+    '数据停在{age}，门禁大概没跑。',
+    '我手上这份是{age}的，早就不算数了。',
+    '最后一次更新是{age}，之后没人喂我。',
   ],
   'no-ledger': [
     '它还没跑过一次，我什么都不知道。',
