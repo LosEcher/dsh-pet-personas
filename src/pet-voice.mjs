@@ -39,8 +39,8 @@ function factClause(facts = {}) {
     const days = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 86_400_000) : 0
     const hours = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 3_600_000) : 0
     const runs = Number(facts.failingRuns)
-    if (days >= 1) parts.push(`已经 ${days} 天没翻盘了`)
-    else if (hours >= 1) parts.push(`已经 ${hours} 小时没翻盘了`)
+    if (days >= 1) parts.push(`已经 ${days} 天没通过了`)
+    else if (hours >= 1) parts.push(`已经 ${hours} 小时没通过了`)
     else if (Number.isFinite(runs) && runs > 1) parts.push(`连着 ${runs} 次没过`)
     if (facts.approvalPending) parts.push('有个审批等你')
   }
@@ -79,7 +79,7 @@ const LINES = {
  */
 export const UNKNOWN_LINES = {
   stale: [
-    '数据停在{age}，门禁大概没跑。',
+    '数据停在{age}，体检大概没跑。',
     '我手上这份是{age}的，早就不算数了。',
     '最后一次更新是{age}，之后没人喂我。',
   ],
