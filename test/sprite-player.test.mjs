@@ -112,3 +112,16 @@ test('负向控制：给 unknown 两帧就会走到第 1 列（证明上一条�
   p.tick(1900)
   assert.equal(p.snapshot().col, 1, '两帧时确实会翻到空白帧 —— 这正是被修掉的行为')
 })
+
+// ── 摸一下（2026-12-08）─────────────────────────────────────────────────
+// 交互反馈只借 happy 行做一次小跳，**不得**改变 sticky/区间 —— 这是"点一下不会把
+// 判不了变成开心"的机械保证。
+test('pet.poke：放一次 happy 后回落，且不改 sticky（unknown 仍是 unknown）', () => {
+  const p = createPlayer({ states: { idle: { row: 0, durations: [100] }, happy: { row: 4, durations: [100] }, unknown: { row: 5, durations: [100] } } })
+  p.applyEvent('status.unknown')
+  assert.equal(p.snapshot().state, 'unknown')
+  assert.equal(p.applyEvent('pet.poke'), true, '未知事件会被忽略，这个必须认')
+  assert.equal(p.snapshot().state, 'happy', '摸一下先放 happy')
+  p.tick(120)                                  // 放完一轮
+  assert.equal(p.snapshot().state, 'unknown', '回落时必须回到 unknown，而不是 idle')
+})
