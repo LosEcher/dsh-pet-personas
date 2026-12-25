@@ -159,6 +159,51 @@ export function createStroke(options = {}) {
 }
 
 /**
+ * 把笔划读取器接到事件源上（默认 window 的 pointermove，passive、只读、不 preventDefault）。
+ * 返回 { stop }：stop 幂等，移除监听并重置读取器；组件卸载/销毁时必须调。
+ *
+ * 为什么要单独一层：消费端（Web 浮层、DSH OS 桌面）的挂载/卸载/隐藏/减少动效守卫各不相同，
+ * 但“监听 → 过滤指针事件 → 喂采样 → 发事件”这段必须只写一遍、可单测（传一个假 target 即可）。
+ *
+ * @param {{
+ *   target?: EventTarget, stroke?: ReturnType<typeof createStroke>,
+ *   view?: {{hidden?: boolean}}, now?: (event: any) => number,
+ *   canFire?: (event: any) => boolean, onEvent?: (event: string, event: any) => void,
+ * }} [options]
+ */
+export function createStrokeBinding(options = {}) {
+  const target = options.target ?? (typeof window !== 'undefined' ? window : null)
+  if (!target || typeof target.addEventListener !== 'function') return { stop() {} }
+  const stroke = options.stroke ?? createStroke()
+  const view = options.view ?? (typeof document !== 'undefined' ? document : null)
+  const nowOf = options.now ?? (event => Number(event?.timeStamp) > 0
+    ? event.timeStamp
+    : (typeof performance !== 'undefined' ? performance.now() : Date.now()))
+  const canFire = options.canFire ?? (() => true)
+  const onEvent = options.onEvent
+  let stopped = false
+
+  function onPointerMove(event) {
+    if (stopped || !event) return
+    if (event.pointerType !== 'mouse' || event.buttons) return
+    if (view?.hidden) return
+    if (!canFire(event)) return
+    const eventName = stroke.add(event.clientX, event.clientY, nowOf(event))
+    if (eventName) onEvent?.(eventName, event)
+  }
+
+  target.addEventListener('pointermove', onPointerMove, { passive: true })
+  return {
+    stop() {
+      if (stopped) return
+      stopped = true
+      target.removeEventListener('pointermove', onPointerMove)
+      stroke.reset()
+    },
+  }
+}
+
+/**
  * 消费端门槛：只在"判得清且没毛病（health=ok）+ 没开减少动效 + 挂件可见 + 不在摸头动画里"时受理。
  * 只读 status.health，不追加任何事实要求（busy 时也能被逗一下——那是互动，不是状态结论）。
  */

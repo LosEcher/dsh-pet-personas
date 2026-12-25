@@ -52,6 +52,9 @@ DSH OS 桌面和同源 Web 浮层共享栗子的装扮偏好。按 Shift 点击�
 - **视线/次级运动（`src/pet-motion.mjs`）**：`followCat(svg)` 保持原签名（返回 stop），内部用 `createGaze()` 的弹簧机替换一次性的 tanh 写入——头部/眼组一阶弹簧 τ≈55ms，头身/躯干二阶弹簧（稍欠阻尼、滞后），耳/尾由「头–躯干时差」再过一阶低通跟摆；近场（精灵面部附近）偏转增益更大。指针静止后自动停表；`prefers-reduced-motion` 下完全不驱动（保持静态）。纯函数 `GAZE / gazeAim / createGaze` 可单测。
 - **笔划识别（`src/pet-stroke.mjs`）**：纯函数 `createStroke().add(x, y, t)` 吃指针采样，识别两类折返：快速笔直乱划 → `pet.dizzy`，慢速带弧度画弧 → `pet.purr`。自带安静期（360ms 断链）、冷却（1600ms）、采样步长/时间倒流保护。`strokeAllowed(status, {reduced})` 只在 `health=ok` 且未 reduce-motion、挂件可见时受理。
 - **接入**：两类事件写在 `src/sprite-player.mjs` 的 `DEFAULT_TABLES.oneshot`（`pet.dizzy → alert` 行、`pet.purr → happy` 行，借现有行放一次就回落，不进区间栈、不改 sticky、不加图集行）；`avatar-state.mjs` 的 `deriveAvatar(status, { stroke })` 只多返回 `petAction`，不改 health/activity/approval 与表情。
+- **接线层（`src/pet-stroke.mjs` 的 `createStrokeBinding`）**：把 pointermove（passive、只读）→ 过滤（只认 mouse、未按键、页面可见、`canFire()` 门槛）→ 喂 `createStroke` → `onEvent` 这段写成一份可单测的绑定；`stop()` 幂等移除监听并重置。
+  - Web 浮层 `dsh-os-seams/src/client/useSpritePet.mjs`：每个 player 挂一次，门槛 = 挂件可见、`health=ok`、非 reduce-motion、未拖拽/未开面板/未在输入、未睡；触发时清掉当前 idle 小动作/反应后 `player.applyEvent(event)`，卸载/换 player 时 `stop()`。
+  - DSH OS 桌面 `dsfolder/dsh-os/js/pet-sprite.js`（浏览器全局副本 `js/pet-stroke.js` / `js/pet-motion.js`）：只在 `idle + 可动 + 可见 + 非 reduce-motion + 无弹窗` 时受理，触发后借现有图集行 `flash` 放一次再回当前状态；全局 pointermove 同时驱动弹簧视线（精灵 ±1.2px 轻微倾斜，rAF 收敛自停，隐藏/减少动效/拖动/弹窗时复位）。
 - **demo 怎么验**：`python3 -m http.server 8791` 打开 `demo.html`。像素模式在页面上快速来回乱划 → 状态变成「需留意」约 1 秒后回落「空闲」；慢速画弧 → 「开心」。切到 SVG 模式选黑猫栗子，移动指针看视线/躯干/耳尾的滞后跟随；勾「减少动态效果」或系统 reduce-motion 后两者都不再驱动。
 
 ### Windows 圣诞栗子候选包

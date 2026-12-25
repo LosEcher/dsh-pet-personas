@@ -255,3 +255,17 @@ touchLift 44  tapMs 260  longPressMs 480  slop 10   // tapMs 定义未使用（�
 - `demo.mjs` / `demo.html`：像素模式乱划=转晕、慢画弧=呼噜（`#state` 可观测）；SVG 模式看弹簧跟随；reduce-motion 不复现。
 - `dsh-os-seams`（消费端）：`scripts/gen-persona-assets.mjs` 加入 `pet-stroke.mjs` 并重跑 `npm run gen`，同步生成物与 `lib/client.js`（未接线到 React 浮层，留作下一步）。
 - 未做：在 `dsplugins/dsh-os-seams` 浮层/`dsfolder/dsh-os` 桌面里实际挂载笔划监听；native `dsh-pet` cursor-follow 模式。
+
+## 10. 落地记录（2026-12-25，第二轮：接入消费端）
+
+第一轮的模块已接到两处消费端（仍为自写实现，未复制 catcursor 代码/素材，未碰 dsh-pet vendor / dsh-family）：
+
+- **接线层**：`src/pet-stroke.mjs` 新增 `createStrokeBinding({target,stroke,view,canFire,onEvent})` —— passive pointermove → 过滤（mouse/未按键/页面可见/canFire）→ 喂 `createStroke` → onEvent；`stop()` 幂等移除监听并 reset。真源自带 4 个单测（passive/触发/门槛/卸载 + 播放器集成）。
+- **Web 浮层（`dsplugins/dsh-os-seams`）**：
+  - `src/client/useSpritePet.mjs`：每个 `player` 用 `createStrokeBinding` 挂一次全局监听；门槛 = 挂件可见、`health=ok`、非 reduce-motion、未拖拽/未开面板/未在输入、未睡；触发时清掉当前 idle 小动作/反应再 `player.applyEvent(event)`（oneshot → alert/happy 行，放完回落）；卸载/换 player `stop()`。`followCat` 来自真源生成物（已是弹簧版，`IdleCat` 调用签名未变）。
+  - 生成物同步 `pet-stroke.mjs`（含 binding）；`npm run build` 重建 `lib/client.js`；新增 `test/pet-stroke-binding.test.mjs`（5 例）。
+- **DSH OS 桌面（`dsfolder/dsh-os`）**：
+  - 新增浏览器副本 `js/pet-stroke.js`（`window.PET_STROKE`：STROKE/createStroke/strokeAllowed/createStrokeBinding），`js/pet-motion.js` 增补 `GAZE/gazeAim/createGaze`。
+  - `js/pet-sprite.js`：挂全局 `pointermove`（passive）喂笔划，`canStroke = 可见 + canMove + state=idle + 非 reduce-motion + 未拖拽/未交互/flashing/未输入 + 无 petMotion`；触发 `pet.dizzy → flash('alert')`、`pet.purr → flash('happy')`（借现有图集行放一轮再 `play()` 回当前状态，不改业务 state）；`tease` 在 flashing 时让路。全局 pointermove 同时驱动弹簧视线：`createGaze` → 精灵 `transform: translate(±1.2px, ±0.8px)` 轻微倾斜，rAF 收敛自停，隐藏/减少动效/拖动/失焦/弹窗时 `resetGaze()` 复位并 cancelAnimationFrame；`stop()` 移除监听、停 rAF、停 binding。`index.html` 增加 `js/pet-stroke.js` 脚本标签。
+  - 新增 `tools/pet-stroke-gaze.test.mjs`（4 例，VM 载入浏览器副本）。
+- **验证**：`dsh-pet-personas` 134 pass；`dsh-os-seams` 536 pass + build；`dsh-os` 53 pass + `check-pet-status-parity` 21/21；headless Chrome（真 pointer 事件 + 假宿主路由）在 dsh-os pet-sprite 上实测：乱划 → `2:0`（alert 行）约 1s 回 `0:0`；慢弧 → `4:2`（happy 行）后回落；视线 transform 由 `-1.05px` 滞后收敛到 `+1.2px`（~320ms）后 rAF pending=0；点击按钮成功且 pointermove 无 preventDefault；模拟 reduce-motion 后乱划不触发、transform 为空、无异常。

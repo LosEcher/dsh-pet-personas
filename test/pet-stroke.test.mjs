@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createStroke, strokeAllowed, STROKE } from '../src/pet-stroke.mjs'
+import { createStroke, createStrokeBinding, strokeAllowed, STROKE } from '../src/pet-stroke.mjs'
 import { createPlayer, DEFAULT_TABLES, validateTables } from '../src/sprite-player.mjs'
 import { deriveAvatar } from '../avatar-state.mjs'
 
@@ -183,4 +183,126 @@ test('接入 avatar-state：笔划只产出 petAction，不改事实、不改表
   assert.equal(deriveAvatar(status).petAction, null)
   assert.equal(deriveAvatar(status, { stroke: 'pet.dizzy', reduceMotion: true }).petAction, null)
   assert.equal(deriveAvatar(status, { stroke: 'pet.purr', reduceMotion: true }).petAction, null)
+})
+
+// ── 接线层 createStrokeBinding：监听/触发/冷却/卸载/门槛（用假 target，不需要 DOM） ──
+
+function fakeTarget() {
+  const listeners = new Map()
+  return {
+    listeners,
+    addEventListener(type, fn, opts) {
+      if (!listeners.has(type)) listeners.set(type, [])
+      listeners.get(type).push({ fn, opts })
+    },
+    removeEventListener(type, fn) {
+      listeners.set(type, (listeners.get(type) ?? []).filter(entry => entry.fn !== fn))
+    },
+    emit(type, event) {
+      for (const entry of [...(listeners.get(type) ?? [])]) entry.fn(event)
+    },
+  }
+}
+
+/** 用假 target 的 pointermove 事件喂一条折返轨迹。 */
+function emitTrace(target, legs, { x0 = 100, y0 = 100, t0 = 0, substeps = 10 } = {}) {
+  let x = x0, y = y0, t = t0, dir = 1
+  target.emit('pointermove', { pointerType: 'mouse', buttons: 0, clientX: x, clientY: y, timeStamp: t })
+  for (const leg of legs) {
+    const { points, x1, y1 } = legPoints(x, y, dir, leg, substeps)
+    const dt = leg.dur / substeps
+    for (const p of points) {
+      t += dt
+      target.emit('pointermove', { pointerType: 'mouse', buttons: 0, clientX: p.x, clientY: p.y, timeStamp: t })
+    }
+    x = x1
+    y = y1
+    dir = -dir
+  }
+  return t
+}
+
+test('createStrokeBinding：passive 监听一次、喂出 pet.dizzy、stop 移除监听并幂等', () => {
+  const target = fakeTarget()
+  const events = []
+  const binding = createStrokeBinding({
+    target,
+    view: { hidden: false },
+    onEvent: name => events.push(name),
+  })
+  assert.equal(target.listeners.get('pointermove').length, 1)
+  assert.deepEqual(target.listeners.get('pointermove')[0].opts, { passive: true })
+  emitTrace(target, [1, 2, 3, 4, 5].map(() => DIZZY_LEG))
+  assert.deepEqual(events, ['pet.dizzy'])
+  binding.stop()
+  binding.stop() // 幂等
+  assert.equal(target.listeners.get('pointermove').length, 0)
+  emitTrace(target, [1, 2, 3, 4, 5].map(() => DIZZY_LEG), { t0: 10_000 })
+  assert.deepEqual(events, ['pet.dizzy'], 'stop 之后不再触发')
+})
+
+test('createStrokeBinding：只认 mouse/未按键、页面可见、canFire 通过；canFire 可挂 reduce-motion', () => {
+  const target = fakeTarget()
+  const events = []
+  let gate = true
+  const binding = createStrokeBinding({ target, view: { hidden: false }, canFire: () => gate, onEvent: name => events.push(name) })
+  const emit = (x, y, t, extra = {}) => target.emit('pointermove', { pointerType: 'mouse', buttons: 0, clientX: x, clientY: y, timeStamp: t, ...extra })
+  // 非 mouse / 按住键 → 忽略
+  let t = 0
+  for (let k = 0; k < 5; k++) {
+    for (let i = 0; i < 4; i++) {
+      t += 6
+      emit((k % 2 ? 100 : 300) + (k % 2 ? i * 30 : -i * 30), 500, t, { pointerType: 'touch' })
+      emit((k % 2 ? 100 : 300) + (k % 2 ? i * 30 : -i * 30), 500, t, { buttons: 1 })
+    }
+  }
+  assert.equal(events.length, 0)
+  // canFire=false（模拟 reduce-motion 或挂件不可见）→ 忽略
+  gate = false
+  emitTrace(target, [1, 2, 3, 4, 5].map(() => DIZZY_LEG), { t0: 5000 })
+  assert.equal(events.length, 0)
+  // 重新允许 → 又能触发
+  gate = true
+  emitTrace(target, [1, 2, 3, 4, 5].map(() => DIZZY_LEG), { t0: 20000 })
+  assert.deepEqual(events, ['pet.dizzy'])
+  binding.stop()
+})
+
+test('createStrokeBinding：document.hidden 时不采样；没有 target 时返回空 stop 不抛', () => {
+  const target = fakeTarget()
+  const events = []
+  const binding = createStrokeBinding({ target, view: { hidden: true }, onEvent: name => events.push(name) })
+  emitTrace(target, [1, 2, 3, 4, 5].map(() => DIZZY_LEG))
+  assert.equal(events.length, 0)
+  binding.stop()
+  const empty = createStrokeBinding({ target: null })
+  assert.equal(typeof empty.stop, 'function')
+  empty.stop()
+})
+
+test('createStrokeBinding 接入播放器：事件只走 oneshot，放完回落，栈深度不变（不改业务事实）', () => {
+  const { states } = atlas('cat')
+  const player = createPlayer({ states })
+  const target = fakeTarget()
+  const seen = []
+  const binding = createStrokeBinding({
+    target, view: { hidden: false },
+    onEvent: name => {
+      seen.push(name)
+      player.applyEvent(name)
+    },
+  })
+  player.applyEvent('task.start')
+  const depth = player.baseDepth()
+  emitTrace(target, [1, 2, 3, 4, 5].map(() => DIZZY_LEG))
+  assert.deepEqual(seen, ['pet.dizzy'])
+  assert.equal(player.snapshot().state, 'alert')
+  assert.equal(player.snapshot().oneshot, 'alert')
+  assert.equal(player.baseDepth(), depth)
+  let snap = player.tick(1)
+  let guard = 0
+  do { snap = player.tick(states.alert.durations[snap.col] + 1) } while (snap.oneshot && ++guard < 20)
+  assert.equal(snap.oneshot, null)
+  assert.equal(snap.state, 'busy')
+  binding.stop()
 })
