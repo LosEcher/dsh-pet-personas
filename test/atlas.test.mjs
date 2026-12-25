@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const SHEETS = ['whale-maid-sheet', 'mermaid-maid-sheet']
+const SHEETS = ['whale-maid-sheet', 'cat-sheet']
 
 for (const stem of SHEETS) {
   test(`${stem}: atlas.json 与 webp 一致（cell 整除、row 不越界、WebP 魔数）`, () => {

@@ -1,0 +1,14 @@
+Cindy
+Copyright 2026 XD Inc.
+
+This product includes software developed by XD Inc.
+
+Third-party components distributed with this product retain their own
+copyright and license terms. Their attribution notices and SPDX SBOMs are
+collected under docs/legal/notices/, not in this file.
+
+DSH adaptation of the chat composer cat from makecindy/cindy
+https://github.com/makecindy/cindy/tree/2dab55c0096cea7871fe4c6d3712698b1c2ea947/apps/desktop/src/renderer/components/xmas
+WinterCatArt.tsx, winter.css, WinterMascot.tsx and winterCatPet.ts
+Modified for DSH: square SVG viewport, state layers, gaze, gestures,
+frame timing, raster atlases and video export.

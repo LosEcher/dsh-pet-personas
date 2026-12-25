@@ -18,7 +18,8 @@ import { readPng, opaqueCount } from '../tools/png-alpha.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const artDir = join(root, 'pixel', 'art')
 const cadence = JSON.parse(readFileSync(join(artDir, 'pet-cadence.json'), 'utf8'))
-const atlases = readdirSync(artDir).filter((f) => f.endsWith('.atlas.json'))
+const atlases = readdirSync(artDir).filter(file => file.endsWith('.atlas.json'))
+const sheets = atlases.filter(file => JSON.parse(readFileSync(join(artDir, file), 'utf8')).role !== 'behavior-candidate')
 
 test('节奏真源覆盖全部状态，且每条都是正数毫秒', () => {
   const expected = ['idle', 'busy', 'alert', 'sleep', 'happy', 'unknown']
@@ -26,18 +27,19 @@ test('节奏真源覆盖全部状态，且每条都是正数毫秒', () => {
     const entry = cadence[state]
     assert.ok(entry && Array.isArray(entry.durations), `cadence 缺 ${state}`)
     assert.ok(entry.durations.length >= 1, `${state} 至少要一帧`)
-    for (const ms of entry.durations) {
+    for (const ms of [...entry.durations, ...(entry.catDurations ?? [])]) {
       assert.ok(Number.isInteger(ms) && ms > 0, `${state} 的时长必须是正整数字（实际 ${ms}）`)
     }
   }
 })
 
-test('每个 atlas 的 durations 必须等于 cadence 真源（不许各写一份）', () => {
-  assert.ok(atlases.length > 0, '一个 atlas 都没有')
-  for (const file of atlases) {
+test('业务图集的 durations 必须等于 cadence 真源（不许各写一份）', () => {
+  assert.ok(sheets.length > 0, '一个业务图集都没有')
+  for (const file of sheets) {
     const meta = JSON.parse(readFileSync(join(artDir, file), 'utf8'))
     for (const [state, spec] of Object.entries(meta.states)) {
-      assert.deepEqual(spec.durations, cadence[state].durations,
+      const custom = file === 'cat-sheet.atlas.json' && cadence[state].catDurations
+      assert.deepEqual(spec.durations, custom || cadence[state].durations,
         `${file} 的 ${state} 节奏与 pet-cadence.json 不一致（重跑切片）`)
     }
   }
@@ -68,8 +70,21 @@ test('引用的列必须非空；非空的列必须被引用（两向都查）',
   }
 })
 
+for (const file of atlases) test(`${file} 每帧四周保留透明边界，防止耳尖和尾巴裁切`, () => {
+  const png = readPng(join(artDir, file.replace('.json', '.png')))
+  const { cell: [width, height], states } = JSON.parse(readFileSync(join(artDir, file), 'utf8'))
+  for (const [state, { row, durations }] of Object.entries(states)) {
+    for (const col of durations.keys()) {
+      const left = col * width
+      const top = row * height
+      const total = opaqueCount(png, left, top, width, height)
+      assert.equal(opaqueCount(png, left + 1, top + 1, width - 2, height - 2), total, `${state} 第 ${col + 1} 帧触边`)
+    }
+  }
+})
+
 test('unknown 是单帧（"判不了"必须稳定可见，不能闪烁）', () => {
-  for (const file of atlases) {
+  for (const file of sheets) {
     const meta = JSON.parse(readFileSync(join(artDir, file), 'utf8'))
     assert.equal(meta.states.unknown.durations.length, 1,
       `${file} 的 unknown 必须是单帧：它本来就只有一格素材，多帧会闪成消失`)
@@ -77,7 +92,7 @@ test('unknown 是单帧（"判不了"必须稳定可见，不能闪烁）', () =
 })
 
 test('负向控制：把 unknown 恢复成 [1800,140] 会让"引用非空"判据变红', () => {
-  const file = atlases[0]
+  const file = sheets[0]
   const meta = JSON.parse(readFileSync(join(artDir, file), 'utf8'))
   const png = readPng(join(artDir, file.replace('.atlas.json', '.atlas.png')))
   const [cw, ch] = meta.cell

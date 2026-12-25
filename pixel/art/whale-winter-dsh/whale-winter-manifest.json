@@ -1,0 +1,175 @@
+{
+  "source": "personas/whale-maid.svg",
+  "assetRoot": "whale-winter",
+  "license": "MIT",
+  "cell": [
+    512,
+    512
+  ],
+  "video": {
+    "size": 512,
+    "fps": 25,
+    "codec": "vp9-alpha",
+    "crf": 32
+  },
+  "actions": {
+    "idle": {
+      "name": "待机",
+      "file": "待机.webm",
+      "frames": 8,
+      "durations": [
+        1250,
+        380,
+        65,
+        95,
+        75,
+        380,
+        440,
+        410
+      ]
+    },
+    "busy": {
+      "name": "忙碌",
+      "file": "忙碌.webm",
+      "frames": 4,
+      "durations": [
+        160,
+        100,
+        160,
+        100
+      ]
+    },
+    "alert": {
+      "name": "警觉",
+      "file": "警觉.webm",
+      "frames": 2,
+      "durations": [
+        700,
+        220
+      ]
+    },
+    "sleep": {
+      "name": "睡觉",
+      "file": "睡觉.webm",
+      "frames": 4,
+      "durations": [
+        850,
+        850,
+        850,
+        850
+      ]
+    },
+    "happy": {
+      "name": "开心",
+      "file": "开心.webm",
+      "frames": 5,
+      "durations": [
+        160,
+        130,
+        250,
+        130,
+        200
+      ]
+    },
+    "unknown": {
+      "name": "待确认",
+      "file": "待确认.webm",
+      "frames": 1,
+      "durations": [
+        1500
+      ]
+    },
+    "rice": {
+      "name": "干饭",
+      "file": "干饭.webm",
+      "frames": 5,
+      "durations": [
+        240,
+        260,
+        480,
+        280,
+        260
+      ]
+    },
+    "bubbles": {
+      "name": "泡泡",
+      "file": "泡泡.webm",
+      "frames": 5,
+      "durations": [
+        240,
+        300,
+        360,
+        420,
+        520
+      ]
+    },
+    "chin": {
+      "name": "思考",
+      "file": "思考.webm",
+      "frames": 5,
+      "durations": [
+        300,
+        380,
+        1180,
+        400,
+        320
+      ]
+    },
+    "wave": {
+      "name": "挥手",
+      "file": "挥手.webm",
+      "frames": 5,
+      "durations": [
+        220,
+        200,
+        260,
+        200,
+        240
+      ]
+    },
+    "pout": {
+      "name": "傲娇",
+      "file": "傲娇.webm",
+      "frames": 4,
+      "durations": [
+        140,
+        110,
+        180,
+        170
+      ]
+    },
+    "held": {
+      "name": "悬空",
+      "file": "悬空.webm",
+      "frames": 4,
+      "durations": [
+        260,
+        170,
+        160,
+        180
+      ]
+    },
+    "yawn": {
+      "name": "哈欠",
+      "file": "哈欠.webm",
+      "frames": 4,
+      "durations": [
+        210,
+        330,
+        440,
+        240
+      ]
+    },
+    "stretch": {
+      "name": "伸展",
+      "file": "伸展.webm",
+      "frames": 4,
+      "durations": [
+        190,
+        290,
+        380,
+        240
+      ]
+    }
+  }
+}

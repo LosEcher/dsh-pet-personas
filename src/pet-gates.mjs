@@ -15,7 +15,7 @@
  */
 
 /** 一次性动作（会被闸门过滤）；区间事件（task.start 等）**永不**过滤，否则栈会失衡。 */
-export const ONESHOT_EVENTS = new Set(['gate.fail', 'task.done', 'tool.error', 'attention.raise'])
+export const ONESHOT_EVENTS = new Set(['gate.fail', 'task.done', 'health.recovered', 'tool.error', 'attention.raise'])
 
 /**
  * 这次 attention 配不配"弹一下"。

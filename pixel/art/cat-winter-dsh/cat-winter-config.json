@@ -1,0 +1,80 @@
+{
+  "pets": [
+    {
+      "id": "cat-winter",
+      "name": "圣诞栗子",
+      "size": 320,
+      "balanceEnabled": false,
+      "whisperEnabled": false,
+      "workStatusEnabled": false,
+      "fixedEnabled": false,
+      "display": "none",
+      "position": {
+        "corner": "bottom-right",
+        "marginX": 40,
+        "marginY": 40
+      }
+    }
+  ],
+  "notificationsEnabled": true,
+  "animations": {
+    "idle": [
+      "待机"
+    ],
+    "turn": [],
+    "drag": [
+      "悬空"
+    ],
+    "clicks": [
+      "扑爪",
+      "开心"
+    ],
+    "moves": {
+      "default": {},
+      "actions": []
+    },
+    "categories": [
+      {
+        "id": "栗子行为",
+        "weight": 20,
+        "actions": [
+          "舔爪",
+          "洗脸",
+          "追逐",
+          "翻肚"
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "start": [
+          "哈欠"
+        ],
+        "loop": [
+          "睡觉"
+        ],
+        "end": [
+          "伸展"
+        ]
+      }
+    ],
+    "events": {
+      "balance": [
+        "待机"
+      ],
+      "workStatus": [
+        "待机",
+        "忙碌",
+        "待机",
+        "警觉",
+        "开心",
+        "警觉"
+      ]
+    }
+  },
+  "animationWeights": {
+    "idle": 60,
+    "turn": 0,
+    "move": 0
+  }
+}

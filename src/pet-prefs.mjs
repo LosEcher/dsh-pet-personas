@@ -11,17 +11,21 @@
  */
 export const PREFS_KEY = 'os-seams.pet.prefs.v1'
 
-export const DEFAULT_PREFS = Object.freeze({
-  persona: 'mermaid-maid',
-  size: 48, // CSS px（Retina 上 96 设备像素，见 DESIGN-VI §8）
-  idleMs: 90_000, // 多久没动静算困了
-  voice: true, // 气泡用宠物口吻（关掉就只显示服务端事实）
-  tone: 'auto', // auto=形象自带语气 / plain=只报事实不演 / playful=允许俏皮
-  corner: 'br', // tl / tr / bl / br
-  offset: null, // 拖动后的自定义位置 { x, y }（相对视口右下为基准，见 clampOffset）
+const commonDefaults = { size: 48, idleMs: 90_000, voice: true, announcementMode: 'important', idleMotion: 'normal', tone: 'auto' }
+const PROFILE_DEFAULTS = Object.freeze({
+  'whale-maid': Object.freeze({ ...commonDefaults, chatter: true }),
+  cat: Object.freeze({ ...commonDefaults, chatter: false, outfit: 'auto' }),
 })
 
-const PERSONAS = ['mermaid-maid', 'whale-maid']
+export const DEFAULT_PREFS = Object.freeze({
+  persona: 'whale-maid',
+  ...PROFILE_DEFAULTS['whale-maid'],
+  profiles: PROFILE_DEFAULTS,
+  corner: 'br',
+  offset: null,
+})
+
+const PERSONAS = ['cat', 'whale-maid']
 const SIZES = [40, 48, 56, 64]
 const IDLE = [30_000, 60_000, 90_000, 180_000, 600_000]
 const CORNERS = ['tl', 'tr', 'bl', 'br']
@@ -44,21 +48,44 @@ const clampNum = (v, min, max, fallback) => {
   return Math.min(max, Math.max(min, Math.round(n)))
 }
 
-/** 任意输入 → 合法偏好。未知 persona 不当作"就用它"，而是回默认（避免空形象）。 */
+function profileOf(raw, persona) {
+  const base = PROFILE_DEFAULTS[persona]
+  const source = raw && typeof raw === 'object' ? raw : {}
+  return {
+    ...(persona === 'cat' ? { outfit: pick(source.outfit, ['auto', 'classic', 'winter'], base.outfit) } : {}),
+    size: pickInRange(source.size, SIZES, 32, 96, base.size),
+    idleMs: pickInRange(source.idleMs, IDLE, 15_000, 3_600_000, base.idleMs),
+    chatter: typeof source.chatter === 'boolean' ? source.chatter : base.chatter,
+    voice: typeof source.voice === 'boolean' ? source.voice : base.voice,
+    idleMotion: pick(source.idleMotion, ['off', 'normal', 'active'], base.idleMotion),
+    announcementMode: pick(source.announcementMode, ['off', 'important', 'all'], base.announcementMode),
+    tone: pick(source.tone, TONES, base.tone),
+  }
+}
+
+/** 任意输入 → 合法偏好。位置和当前形象是共性，外观与语气按形象保存。 */
 export function normalize(raw) {
   const src = raw && typeof raw === 'object' ? raw : {}
+  const persona = pick(src.persona, PERSONAS, DEFAULT_PREFS.persona)
+  // 旧存档只有一份扁平偏好，归到保存时选中的形象。
+  const stored = src.profiles && typeof src.profiles === 'object' ? src.profiles : { [persona]: src }
+  const profiles = Object.fromEntries(PERSONAS.map(id => [id, profileOf(stored[id], id)]))
+  const active = profiles[persona]
   const offset = src.offset && typeof src.offset === 'object'
     ? { x: clampNum(src.offset.x, -4000, 4000, 0), y: clampNum(src.offset.y, -4000, 4000, 0) }
     : null
-  return {
-    persona: pick(src.persona, PERSONAS, DEFAULT_PREFS.persona),
-    size: pickInRange(src.size, SIZES, 32, 96, DEFAULT_PREFS.size),
-    idleMs: pickInRange(src.idleMs, IDLE, 15_000, 3_600_000, DEFAULT_PREFS.idleMs),
-    voice: typeof src.voice === 'boolean' ? src.voice : DEFAULT_PREFS.voice,
-    tone: pick(src.tone, TONES, DEFAULT_PREFS.tone),
-    corner: pick(src.corner, CORNERS, DEFAULT_PREFS.corner),
-    offset,
-  }
+  return { persona, ...active, profiles, corner: pick(src.corner, CORNERS, DEFAULT_PREFS.corner), offset }
+}
+
+/** 切换形象只切换选择。角色字段由 profileOf 筛选，位置由挂件共用。 */
+export function updateProfile(raw, patch) {
+  const current = normalize(raw)
+  const persona = pick(patch.persona, PERSONAS, current.persona)
+  const profile = profileOf({ ...current.profiles[persona], ...patch }, persona)
+  return normalize({
+    ...current, ...patch, persona,
+    profiles: { ...current.profiles, [persona]: profile },
+  })
 }
 
 /** 读：storage 可以是 null（SSR/无 window），JSON 坏了也回落默认。 */
@@ -75,7 +102,8 @@ export function loadPrefs(storage) {
 export function savePrefs(storage, prefs) {
   if (!storage || typeof storage.setItem !== 'function') return false
   try {
-    storage.setItem(PREFS_KEY, JSON.stringify(normalize(prefs)))
+    const { persona, profiles, corner, offset } = normalize(prefs)
+    storage.setItem(PREFS_KEY, JSON.stringify({ persona, profiles, corner, offset }))
     return true
   } catch {
     return false

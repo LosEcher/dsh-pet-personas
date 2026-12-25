@@ -3,13 +3,18 @@ import assert from 'node:assert/strict'
 import { eventsFor, idleEvent } from '../src/status-to-events.mjs'
 import { lineFor, PERSONA_STYLE } from '../src/pet-voice.mjs'
 
-test('忙→闲：既收区间也放一次 happy', () => {
-  assert.deepEqual(eventsFor({ activity: 'busy' }, { activity: 'idle', health: 'ok' }), ['task.end', 'task.done'])
+test('活动停止或丢失只收起工作姿态，未验收不能报完成', () => {
+  for (const activity of ['idle', 'unknown', undefined]) {
+    assert.deepEqual(eventsFor({ activity: 'busy' }, { activity, health: 'ok' }), ['task.end'])
+  }
+  for (const seq of [0, 1, 2]) {
+    assert.doesNotMatch(lineFor({ state: 'happy', seq, facts: { runningSessions: 0 } }), /排队/)
+  }
 })
 
 test('负向控制：出事的恢复才 happy；attention 期间变闲不放 happy', () => {
   assert.deepEqual(eventsFor({ activity: 'busy', health: 'attention' }, { activity: 'idle', health: 'attention' }), ['task.end'])
-  assert.deepEqual(eventsFor({ health: 'attention' }, { health: 'ok' }), ['task.done'])
+  assert.deepEqual(eventsFor({ health: 'attention' }, { health: 'ok' }), ['health.recovered'])
 })
 
 test('负向控制：同一状态重复轮询不产生事件（否则宠物一直抽搐）', () => {
@@ -35,35 +40,33 @@ test('文案：每个状态都有词，unknown 不吹牛，轮换可用', () => 
   assert.ok(!/正常|没事/.test(lineFor('unknown', 0)))
 })
 
-test('事实驱动：有事实才说具体（工具名/时长/次数/审批），没有就不说', () => {
+test('事实驱动：有事实才说具体（工具名/审批），没有就不说', () => {
   const withFacts = lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 3, sustainedMs: 540_000, approvalPending: true } })
-  assert.match(withFacts, /连着 3 次没过/)
   assert.match(withFacts, /审批/)
-  // 2026-12-08：时间量只留一个，且不再出现"51840 分钟了"这种没人读的数字
+  assert.ok(!/连着/.test(withFacts), '有审批就不再说失败次数')
+  // 2026-12-16：常驻/口播不再滚「已经 N 天没通过 / 连着 N 次没过」——参考 dsh-pet，
+  // 宠物讲此刻的事，累计时长留给面板（状态 headline/detail 自己会说）。
   const days = lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 44, sustainedMs: 36 * 86_400_000 } })
-  assert.match(days, /已经 36 天没通过了/)
-  assert.ok(!/44 次/.test(days), '有"天"就不再报次数，避免一句话两个数')
-  const hours = lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 5, sustainedMs: 5 * 3_600_000 } })
-  assert.match(hours, /已经 5 小时没通过了/)
-  assert.ok(!/分钟/.test(days + hours), '分钟档已删除（短时段退回次数）')
+  assert.ok(!/天|小时|分钟|次/.test(days), '口播不得滚累计时长/次数')
+  assert.ok(!/\d/.test(days), '不得出现数字')
   assert.equal(lineFor({ state: 'alert', seq: 0, facts: {} }), '这个要你看一眼。', '没事实不许编数字')
   assert.ok(!/\d/.test(lineFor({ state: 'alert', seq: 1, facts: {} })), '无事实时不得出现数字')
 })
 
-test('事实驱动：busy 只说真实工具名；只有一次失败的 alert 不吹"连着 N 次"', () => {
+test('事实驱动：busy 只说真实工具名；alert 不吹"连着 N 次"', () => {
   assert.match(lineFor({ state: 'busy', seq: 1, facts: { tools: ['bash'] } }), /bash/)
-  assert.ok(!/连着/.test(lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 1 } })))
+  assert.ok(!/连着/.test(lineFor({ state: 'alert', seq: 0, facts: { failingRuns: 100 } })))
   assert.ok(!/\d/.test(lineFor({ state: 'busy', seq: 2, facts: {} })), '没有工具/会话就不带数字')
 })
 
 test('语气档：plain 只报事实；playful 才加形象口吻；两者都不改事实', () => {
   assert.equal(lineFor({ state: 'busy', tone: 'plain', facts: { tools: ['bash'] } }), '有任务在跑。')
-  const playful = lineFor({ state: 'busy', tone: 'playful', persona: 'mermaid-maid', seq: 0 })
-  assert.match(playful, /^主人，/)
+  const playful = lineFor({ state: 'busy', tone: 'playful', persona: 'cat', seq: 1 })
+  assert.match(playful, /^喵，/)
   assert.equal(lineFor({ state: 'busy', tone: 'auto' }), lineFor({ state: 'busy', tone: 'auto' }), '确定性')
   assert.ok(PERSONA_STYLE['whale-maid'])
   assert.notEqual(
-    lineFor({ state: 'idle', persona: 'mermaid-maid', seq: 0 }),
+    lineFor({ state: 'idle', persona: 'cat', seq: 0 }),
     lineFor({ state: 'idle', persona: 'whale-maid', seq: 0 }),
     '两个形象说同一件事不该一模一样',
   )

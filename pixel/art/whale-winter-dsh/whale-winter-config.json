@@ -1,0 +1,80 @@
+{
+  "pets": [
+    {
+      "id": "whale-winter",
+      "name": "冬装鲸尾少女",
+      "size": 320,
+      "balanceEnabled": false,
+      "whisperEnabled": false,
+      "workStatusEnabled": false,
+      "fixedEnabled": false,
+      "display": "none",
+      "position": {
+        "corner": "bottom-right",
+        "marginX": 40,
+        "marginY": 40
+      }
+    }
+  ],
+  "notificationsEnabled": true,
+  "animations": {
+    "idle": [
+      "待机"
+    ],
+    "turn": [],
+    "drag": [
+      "悬空"
+    ],
+    "clicks": [
+      "傲娇",
+      "开心"
+    ],
+    "moves": {
+      "default": {},
+      "actions": []
+    },
+    "categories": [
+      {
+        "id": "鲸尾日常",
+        "weight": 20,
+        "actions": [
+          "干饭",
+          "泡泡",
+          "思考",
+          "挥手"
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "start": [
+          "哈欠"
+        ],
+        "loop": [
+          "睡觉"
+        ],
+        "end": [
+          "伸展"
+        ]
+      }
+    ],
+    "events": {
+      "balance": [
+        "待机"
+      ],
+      "workStatus": [
+        "待机",
+        "忙碌",
+        "待机",
+        "警觉",
+        "开心",
+        "警觉"
+      ]
+    }
+  },
+  "animationWeights": {
+    "idle": 60,
+    "turn": 0,
+    "move": 0
+  }
+}

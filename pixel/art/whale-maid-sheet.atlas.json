@@ -4,22 +4,30 @@
   96
  ],
  "atlas": [
-  384,
+  768,
   576
  ],
  "states": {
   "idle": {
    "row": 0,
    "durations": [
-    1800,
-    130
+    1250,
+    380,
+    65,
+    95,
+    75,
+    380,
+    440,
+    410
    ]
   },
   "busy": {
    "row": 1,
    "durations": [
-    520,
-    280
+    160,
+    100,
+    160,
+    100
    ]
   },
   "alert": {
@@ -41,7 +49,10 @@
   "happy": {
    "row": 4,
    "durations": [
-    420,
+    160,
+    130,
+    250,
+    130,
     200
    ]
   },
@@ -52,9 +63,111 @@
    ]
   }
  },
- "source": "Pixel Whale Maid Sprite Sheet.png",
- "gridMode": "content",
- "slicedCells": 11,
- "composedFrom": "pixel/frames/manifest.whale.json",
- "composedAt": "2026-11-01T12:43:24Z"
+ "source": "personas/whale-maid.svg",
+ "poses": {
+  "atlas": [
+   480,
+   384
+  ],
+  "actions": [
+   "rice",
+   "bubbles",
+   "chin",
+   "wave"
+  ],
+  "durations": [
+   280,
+   330,
+   620,
+   360,
+   300
+  ],
+  "timings": {
+   "rice": [
+    240,
+    260,
+    480,
+    280,
+    260
+   ],
+   "bubbles": [
+    240,
+    300,
+    360,
+    420,
+    520
+   ],
+   "chin": [
+    300,
+    380,
+    1180,
+    400,
+    320
+   ],
+   "wave": [
+    220,
+    200,
+    260,
+    200,
+    240
+   ]
+  },
+  "delays": {
+   "normal": [
+    25000,
+    75000
+   ],
+   "active": [
+    15000,
+    35000
+   ]
+  },
+  "cooldown": 180000
+ },
+ "reactions": {
+  "atlas": [
+   384,
+   384
+  ],
+  "actions": [
+   "pout",
+   "held",
+   "yawn",
+   "stretch"
+  ],
+  "timings": {
+   "pout": [
+    140,
+    110,
+    180,
+    170
+   ],
+   "held": [
+    260,
+    170,
+    160,
+    180
+   ],
+   "yawn": [
+    210,
+    330,
+    440,
+    240
+   ],
+   "stretch": [
+    190,
+    290,
+    380,
+    240
+   ]
+  }
+ },
+ "winter": {
+  "atlas": [
+   768,
+   1344
+  ],
+  "poses": 6,
+  "reactions": 10
+ }
 }

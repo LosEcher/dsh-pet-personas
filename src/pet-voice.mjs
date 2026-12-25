@@ -17,8 +17,8 @@
 
 /** persona → 语气档（同一句事实，两个形象说法不同） */
 export const PERSONA_STYLE = {
-  'mermaid-maid': { name: '女仆', openers: ['主人，', '', ''], tail: ['', '（认真）', ''] },
-  'whale-maid': { name: '鲸鱼', openers: ['', '嗯——', ''], tail: ['', '…', ''] },
+  'whale-maid': { name: '鲸尾少女', openers: ['', '嗯——', ''], tail: ['', '…', ''] },
+  'cat': { name: '黑猫栗子', openers: ['', '喵，', ''], tail: ['', '…', ''] },
 }
 
 export const TONES = ['auto', 'plain', 'playful']
@@ -32,20 +32,11 @@ function factClause(facts = {}) {
     else if (Number(facts.runningSessions) > 0) parts.push(`${Number(facts.runningSessions)} 个会话在跑`)
   }
   if (facts.state === 'alert') {
-    // 说"多久"而不是"多少次 + 多少分钟"（2026-12-08 实测：旧文案会产出
-    // "连着 44 次没过，51840 分钟了" —— 数字都对，但没人愿意读，也没法一眼判断要不要管）。
-    // 同一句话里只留一个时间量：够一天说天，够一小时说小时，否则才退回次数。
-    const ms = Number(facts.sustainedMs)
-    const days = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 86_400_000) : 0
-    const hours = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 3_600_000) : 0
-    const runs = Number(facts.failingRuns)
-    if (days >= 1) parts.push(`已经 ${days} 天没通过了`)
-    else if (hours >= 1) parts.push(`已经 ${hours} 小时没通过了`)
-    else if (Number.isFinite(runs) && runs > 1) parts.push(`连着 ${runs} 次没过`)
+    // 2026-12-16：常驻/口播都不再滚「已经 N 天没通过 / 连着 N 次没过」。
+    // 参考 dsh-pet：宠物讲**此刻**的事（在做什么工具 / 要你批准什么），累计历史属于面板。
+    // 这里只补一件可确定的具体事：有审批就说审批；没有就交给结论句（不编数字）。
     if (facts.approvalPending) parts.push('有个审批等你')
   }
-  if (facts.state === 'happy' && Number(facts.runningSessions) === 0) parts.push('这会儿没人排队')
-  if (facts.state === 'sleep' && facts.night) parts.push('夜里的活我盯着')
   return parts.length ? parts.join('，') : ''
 }
 
@@ -54,21 +45,21 @@ function factClause(facts = {}) {
  * `{f}` = 事实补充位（没有事实时整段连引导词一起去掉，不能留下"手上是 "这种空壳）。
  */
 const LINES = {
-  'mermaid-maid': {
-    idle: ['在的。', '有事叫我。', '我守着。'],
-    busy: ['正在跑，{f}。', '还在跑，{f}。', '跑着呢，别急。'],
-    alert: ['这个要你看一眼：{f}。', '有条不太对：{f}。', '过来看一下：{f}。'],
-    sleep: ['先眯一会儿。', '有点困…', 'Zzz'],
-    happy: ['搞定。', '成了，{f}。', '这件做完了。'],
-    unknown: ['我看不清，别信我瞎猜。', '读不到状态，先别指望我。', '这会儿判不了。'],
-  },
   'whale-maid': {
-    idle: ['嗯，在。', '有事喊我。', '水里守着。'],
-    busy: ['忙着呢，{f}。', '在跑，{f}。', '没停。'],
-    alert: ['有点不对：{f}。', '看一眼吧：{f}。', '这里怪怪的。'],
-    sleep: ['困…', '眯了。', 'Zzz'],
-    happy: ['成了。', '收工，{f}。', '搞定了。'],
-    unknown: ['看不见，别问我。', '这会儿读不到，不敢乱说。', '不知道，不敢说。'],
+    idle: ['我在水面等你。', '有事就喊我。', '冒个泡，我在。'],
+    busy: ['正在处理任务，{f}。', '还在忙，{f}。', '任务进行中，{f}。'],
+    alert: ['这个要你看一眼：{f}。', '有件事需要确认：{f}。', '点开看看详情吧：{f}。'],
+    sleep: ['抱着小鲸鱼歇一会儿。', '我先潜一会儿。', '咕噜……'],
+    happy: ['成了。', '收工啦。', '搞定了。'],
+    unknown: ['水雾有点浓，我看不清。', '这会儿读不到，不敢乱说。', '不知道，不敢说。'],
+  },
+  'cat': {
+    idle: ['喵，我是栗子。', '我在键盘边等你。', '伸个懒腰，喵。'],
+    busy: ['爪子没闲着，{f}。', '正在处理，{f}。', '还在忙呢，{f}。'],
+    alert: ['喵，帮我看一眼：{f}。', '有件事需要确认：{f}。', '点开看看详情吧：{f}。'],
+    sleep: ['团起来眯一会儿。', '尾巴借我当枕头。', '呼噜……'],
+    happy: ['成了。', '喵！', '搞定。'],
+    unknown: ['喵，暂时读不到状态。', '这会儿还不能确定。', '状态还没传过来。'],
   },
 }
 
@@ -79,13 +70,12 @@ const LINES = {
  */
 export const UNKNOWN_LINES = {
   stale: [
-    '数据停在{age}，体检大概没跑。',
-    '我手上这份是{age}的，早就不算数了。',
-    '最后一次更新是{age}，之后没人喂我。',
+    '上次体检是{age}，结果已过期。',
+    '体检结果停在{age}，请等下一次更新。',
   ],
   'no-ledger': [
-    '它还没跑过一次，我什么都不知道。',
-    '台账是空的，这不算好消息。',
+    '没找到体检记录，可能还没跑过。',
+    '还没有体检记录，暂时无法判断。',
   ],
   'bad-timestamp': [
     '台账里有一行时间看不懂，我跳过了。',
@@ -96,24 +86,24 @@ export const UNKNOWN_LINES = {
     '有行记录的退出码不认识，判不了。',
   ],
   'route-unreadable': [
-    '是我这边读不到，不是世界坏了。',
-    '桥断了，我暂时看不见。',
+    '暂时读不到体检结果，请稍后再看。',
+    '状态暂时不可用，稍后会再试。',
   ],
   'no-art': [
     '素材没装上，我连自己都画不出来。',
   ],
   unknown: [
-    '我看不清，别信我瞎猜。',
-    '读不到状态，先别指望我。',
-    '这会儿判不了。',
+    '暂时读不到状态。',
+    '还没有可靠的体检结果。',
+    '暂时无法判断，请稍后再看。',
   ],
 }
 
 const PLAIN = {
-  idle: '没有待办。',
+  idle: '当前空闲。',
   busy: '有任务在跑。',
   alert: '需要你看一眼。',
-  sleep: '夜里，我盯着。',
+  sleep: '正在休息。',
   happy: '刚完成一件。',
   unknown: '状态读不到。',
 }
@@ -142,6 +132,7 @@ export function unknownLine(input = {}) {
   const lines = UNKNOWN_LINES[reasonId]
   const seq = Math.abs(Math.trunc(Number(input.seq) || 0))
   const template = lines[seq % lines.length]
+  if (reasonId === 'stale' && !(input.ageMs > 0)) return '体检结果已过期，请等下一次更新。'
   const age = ageWordsLocal(Number(input.ageMs) || 0)
   return template.replace(/\{age\}/g, age)
 }
@@ -159,7 +150,7 @@ function ageWordsLocal(ms) {
 export function lineFor(input = {}, seqArg) {
   // 兼容旧签名 lineFor(state, seq)：老调用方（生成的 client 副本）传字符串时轮换仍生效。
   const arg = typeof input === 'string' ? { state: input, seq: seqArg } : input
-  const state = LINES['mermaid-maid'][arg.state] ? arg.state : 'unknown'
+  const state = Object.hasOwn(PLAIN, arg.state) ? arg.state : 'unknown'
   const inputState = arg
   const tone = TONES.includes(inputState.tone) ? inputState.tone : 'auto'
   // plain：只报事实，不带形象口吻（给"别演"的人）
@@ -173,7 +164,7 @@ export function lineFor(input = {}, seqArg) {
       tone,
     })
   }
-  const persona = LINES[inputState.persona] ? inputState.persona : 'mermaid-maid'
+  const persona = Object.hasOwn(LINES, inputState.persona) ? inputState.persona : 'whale-maid'
   const lines = LINES[persona][state]
   const seq = Math.abs(Math.trunc(Number(inputState.seq) || 0))
   const template = lines[seq % lines.length]

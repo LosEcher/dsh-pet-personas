@@ -4,7 +4,7 @@
  * 纪律（都是踩过的）：
  *   · 一次性动作只在**真跳变**时触发；每次轮询都触发 ⇒ 宠物永远在抽搐。
  *   · `unknown` 不是"出事了"：不产生 alert，也不产生 happy。
- *   · 忙→闲 既是"任务结束"（收区间）也是"干完了"（放一次 happy），两个事件要一起发。
+ *   · 忙→闲只收起工作姿态，任务完成由验收结果触发。
  *   · `unknown` 是**持续状态**而不是一次性动作：进入时压一层 `status.unknown` 区间、
  *     离开时收起。少了这一层，health=unknown 不产生任何事件 ⇒ 播放器停在 idle，
  *     等于把"我看不清"画成"睁眼在岗"（表情即谎报）。atlas 里的 unknown 行就是给它用的。
@@ -32,14 +32,9 @@ export function eventsFor(prev, next) {
   if (leavingUnknown) out.push('status.known')
 
   if (nextBusy && !prevBusy) out.push('task.start')
-  if (!nextBusy && prevBusy) {
-    out.push('task.end')
-    // 干完一件活：happy 只在"从忙到闲且结果不是出事"时放；判不了时不庆祝
-    if (!nextAttention && !nextUnknown) out.push('task.done')
-  }
+  if (!nextBusy && prevBusy) out.push('task.end')
   if (nextAttention && !prevAttention) out.push('gate.fail')
-  // 出事恢复到正常：也值得高兴一下（只在 attention→ok 的真跳变）
-  if (!nextAttention && prevAttention && next.health === 'ok') out.push('task.done')
+  if (prevAttention && next.health === 'ok') out.push('health.recovered')
 
   if (enteringUnknown) out.push('status.unknown')
   return out

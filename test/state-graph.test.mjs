@@ -19,11 +19,16 @@ import { eventsFor, idleEvent } from '../src/status-to-events.mjs'
 
 const ART = join(dirname(fileURLToPath(import.meta.url)), '..', 'pixel', 'art')
 
-/** 读出所有 persona 的 atlas 元数据（真源就是这些 json，不是生成物）。 */
+/** 读出已接入状态播放器的 persona atlas。
+ *
+ * 行为候选图集（例如 cat-behavior）故意不放进这里：它使用动作名，
+ * 还没有承诺 DEFAULT_TABLES 的业务状态契约。候选素材由自己的测试守卫。
+ */
 function atlases() {
   return readdirSync(ART)
-    .filter((f) => f.endsWith('.atlas.json'))
-    .map((f) => ({ file: f, states: JSON.parse(readFileSync(join(ART, f), 'utf8')).states }))
+    .filter(file => file.endsWith('.atlas.json'))
+    .map(file => ({ file, ...JSON.parse(readFileSync(join(ART, file), 'utf8')) }))
+    .filter(meta => meta.role !== 'behavior-candidate')
 }
 
 test('每条表格引用的 state 都必须在**每一个** persona 图集里（换形象不会掉行）', () => {
@@ -141,11 +146,13 @@ test('回归：unknown 期间开了 busy，判清之后必须显示 busy（覆�
   assert.equal(p.snapshot().state, 'busy')
   assert.equal(p.snapshot().sticky, null)
 
-  // 忙完：收区间（同时放一次 happy 一次性动作），栈回到哨兵
+  // 忙完收区间，验收通过才庆祝
   for (const ev of eventsFor({ health: 'ok', activity: 'busy' }, { health: 'ok', activity: 'idle' })) {
     p.applyEvent(ev)
   }
   assert.equal(p.baseDepth(), 1, 'busy 区间已收起')
+  assert.equal(p.snapshot().state, 'idle')
+  p.applyEvent('task.done')
   assert.equal(p.snapshot().state, 'happy', '收尾的 happy 是一次性动作，优先于区间栈顶')
   p.tick(10_000) // 让 happy 播完一轮
   assert.equal(p.snapshot().state, 'idle')

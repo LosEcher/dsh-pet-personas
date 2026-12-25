@@ -64,7 +64,7 @@ test('busy 与 idle 的动作不同；hover 抬升只在非 reduced 下出现', 
 test('persona 可切换且非法值回落 cat', () => {
   for (const p of PERSONAS) assert.equal(deriveAvatar({}, { persona: p }).persona, p)
   assert.equal(deriveAvatar({}, { persona: 'dragon' }).persona, 'cat')
-  assert.ok(deriveAvatar({}, { persona: 'lion' }).classes.includes('av-persona-lion'))
+  assert.ok(deriveAvatar({}, { persona: 'whale-maid' }).classes.includes('av-persona-whale-maid'))
 })
 
 test('classes 覆盖 face/body/mark/motion 四类，便于 CSS 直接消费', () => {

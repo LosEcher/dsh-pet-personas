@@ -1,0 +1,108 @@
+{
+  "pets": [
+    {
+      "id": "cat-behavior",
+      "name": "蜜糖",
+      "size": 320,
+      "balanceEnabled": false,
+      "whisperEnabled": false,
+      "workStatusEnabled": false,
+      "fixedEnabled": false,
+      "display": "none",
+      "position": {
+        "corner": "bottom-right",
+        "marginX": 40,
+        "marginY": 40
+      }
+    }
+  ],
+  "notificationsEnabled": true,
+  "animations": {
+    "idle": [
+      "待机",
+      "打哈欠",
+      "甩尾",
+      "洗脸",
+      "踩奶",
+      "睡觉"
+    ],
+    "turn": [],
+    "drag": [],
+    "clicks": [
+      "洗脸",
+      "警觉"
+    ],
+    "moves": {
+      "default": {
+        "minDist": 193,
+        "maxDist": 193,
+        "leadSec": 0.0,
+        "tailSec": 0.0,
+        "margin": 20
+      },
+      "actions": [
+        {
+          "name": "走路",
+          "params": {
+            "minDist": 193,
+            "maxDist": 193,
+            "leadSec": 0.0,
+            "tailSec": 0.0
+          }
+        },
+        {
+          "name": "奔跑",
+          "params": {
+            "minDist": 308,
+            "maxDist": 308,
+            "leadSec": 0.0,
+            "tailSec": 0.0
+          }
+        },
+        {
+          "name": "扑跃",
+          "params": {
+            "minDist": 270,
+            "maxDist": 270,
+            "leadSec": 0.35,
+            "tailSec": 0.35
+          }
+        }
+      ]
+    },
+    "categories": [
+      {
+        "id": "原创行为",
+        "weight": 20,
+        "actions": [
+          "待机",
+          "蹲伏",
+          "伸懒腰",
+          "洗脸",
+          "睡觉",
+          "警觉",
+          "打哈欠",
+          "踩奶",
+          "甩尾"
+        ]
+      }
+    ],
+    "events": {
+      "balance": [
+        "待机"
+      ],
+      "workStatus": [
+        "待机",
+        "警觉",
+        "洗脸",
+        "伸懒腰",
+        "踩奶"
+      ]
+    }
+  },
+  "animationWeights": {
+    "idle": 60,
+    "turn": 0,
+    "move": 10
+  }
+}

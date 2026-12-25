@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_PREFS, loadPrefs, savePrefs, normalize, resolvePosition, PREFS_KEY } from '../src/pet-prefs.mjs'
+import { DEFAULT_PREFS, loadPrefs, savePrefs, normalize, updateProfile, resolvePosition, PREFS_KEY } from '../src/pet-prefs.mjs'
 import { classifyGesture, LONG_PRESS_MS, DRAG_THRESHOLD_PX, offsetFromDrag } from '../src/pet-gesture.mjs'
 
 const fakeStorage = (initial = {}) => {
@@ -13,7 +13,9 @@ const fakeStorage = (initial = {}) => {
 }
 
 test('默认偏好：合法且只在白名单里', () => {
-  assert.equal(DEFAULT_PREFS.persona, 'mermaid-maid')
+  assert.equal(DEFAULT_PREFS.persona, 'whale-maid')
+  assert.equal(normalize({ persona: 'mermaid-maid' }).persona, 'whale-maid')
+  assert.equal(normalize({ persona: 'cat' }).persona, 'cat')
   assert.equal(DEFAULT_PREFS.corner, 'br')
   assert.ok(DEFAULT_PREFS.size >= 40)
 })
@@ -92,4 +94,39 @@ test('拖动量累加到 offset（相对起始点，不重新读绝对坐标）'
     base: { x: 936, y: 736 },
   })
   assert.deepEqual(next, { x: -40, y: -40 })
+})
+
+
+test('旧扁平配置只属于原形象，切换后配置独立且共享位置', () => {
+  const old = { persona: 'cat', size: 64, idleMs: 30000, idleMotion: 'active', tone: 'playful', announcementMode: 'off', corner: 'tl', offset: { x: 3, y: 4 } }
+  const storage = fakeStorage({ [PREFS_KEY]: JSON.stringify(old) })
+  const cat = loadPrefs(storage)
+  assert.equal(cat.chatter, false)
+  const whale = updateProfile(cat, { persona: 'whale-maid' })
+  assert.equal(whale.chatter, true)
+  assert.equal(whale.size, 48)
+  assert.equal(whale.announcementMode, 'important')
+  assert.deepEqual(whale.offset, old.offset)
+  assert.ok(savePrefs(storage, updateProfile(whale, { size: 56, chatter: false, idleMotion: 'off', corner: 'bl' })))
+  const restored = updateProfile(loadPrefs(storage), { persona: 'cat' })
+  assert.deepEqual(restored.profiles.cat, cat.profiles.cat)
+  assert.equal(restored.corner, 'bl')
+  const edited = updateProfile(restored, { chatter: true, voice: false, idleMs: 180000 })
+  assert.ok(savePrefs(storage, edited))
+  const again = updateProfile(loadPrefs(storage), { persona: 'whale-maid' })
+  assert.equal(again.size, 56)
+  assert.equal(again.chatter, false)
+  assert.equal(again.voice, true)
+  assert.equal(again.idleMotion, 'off')
+  assert.equal(again.idleMs, 90000)
+  assert.equal(again.profiles.cat.chatter, true)
+  assert.equal(again.profiles.cat.announcementMode, 'off')
+})
+
+test('形象配置损坏时按角色回退，旧的顶层活动值不能覆盖新存档', () => {
+  const prefs = normalize({ persona: 'cat', size: 64, profiles: { cat: { chatter: 'yes', size: 0 }, 'whale-maid': { size: 56 } } })
+  assert.equal(prefs.chatter, false)
+  assert.equal(prefs.size, 48)
+  assert.equal(prefs.profiles['whale-maid'].size, 56)
+  assert.equal(normalize({ persona: 'whale-maid', size: 64 }).profiles.cat.size, 48)
 })

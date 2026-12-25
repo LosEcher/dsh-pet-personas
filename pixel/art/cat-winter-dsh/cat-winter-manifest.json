@@ -1,0 +1,180 @@
+{
+  "source": "personas/cat.svg",
+  "assetRoot": "cat-winter",
+  "license": "Apache-2.0",
+  "cell": [
+    512,
+    512
+  ],
+  "video": {
+    "size": 512,
+    "fps": 25,
+    "codec": "vp9-alpha",
+    "crf": 32
+  },
+  "actions": {
+    "idle": {
+      "name": "待机",
+      "file": "待机.webm",
+      "frames": 10,
+      "durations": [
+        550,
+        360,
+        400,
+        480,
+        65,
+        95,
+        75,
+        360,
+        380,
+        450
+      ]
+    },
+    "busy": {
+      "name": "忙碌",
+      "file": "忙碌.webm",
+      "frames": 4,
+      "durations": [
+        160,
+        100,
+        160,
+        100
+      ]
+    },
+    "alert": {
+      "name": "警觉",
+      "file": "警觉.webm",
+      "frames": 2,
+      "durations": [
+        700,
+        220
+      ]
+    },
+    "sleep": {
+      "name": "睡觉",
+      "file": "睡觉.webm",
+      "frames": 6,
+      "durations": [
+        710,
+        520,
+        460,
+        710,
+        520,
+        460
+      ]
+    },
+    "happy": {
+      "name": "开心",
+      "file": "开心.webm",
+      "frames": 6,
+      "durations": [
+        140,
+        115,
+        180,
+        125,
+        160,
+        210
+      ]
+    },
+    "unknown": {
+      "name": "待确认",
+      "file": "待确认.webm",
+      "frames": 1,
+      "durations": [
+        1500
+      ]
+    },
+    "lick": {
+      "name": "舔爪",
+      "file": "舔爪.webm",
+      "frames": 5,
+      "durations": [
+        230,
+        200,
+        330,
+        200,
+        280
+      ]
+    },
+    "wash": {
+      "name": "洗脸",
+      "file": "洗脸.webm",
+      "frames": 5,
+      "durations": [
+        280,
+        330,
+        620,
+        360,
+        300
+      ]
+    },
+    "chase": {
+      "name": "追逐",
+      "file": "追逐.webm",
+      "frames": 5,
+      "durations": [
+        300,
+        200,
+        180,
+        240,
+        360
+      ]
+    },
+    "belly": {
+      "name": "翻肚",
+      "file": "翻肚.webm",
+      "frames": 5,
+      "durations": [
+        280,
+        330,
+        620,
+        360,
+        300
+      ]
+    },
+    "swat": {
+      "name": "扑爪",
+      "file": "扑爪.webm",
+      "frames": 4,
+      "durations": [
+        130,
+        95,
+        155,
+        170
+      ]
+    },
+    "held": {
+      "name": "悬空",
+      "file": "悬空.webm",
+      "frames": 4,
+      "durations": [
+        280,
+        165,
+        155,
+        180
+      ]
+    },
+    "yawn": {
+      "name": "哈欠",
+      "file": "哈欠.webm",
+      "frames": 4,
+      "durations": [
+        210,
+        330,
+        440,
+        240
+      ]
+    },
+    "stretch": {
+      "name": "伸展",
+      "file": "伸展.webm",
+      "frames": 4,
+      "durations": [
+        190,
+        290,
+        380,
+        240
+      ]
+    }
+  }
+}

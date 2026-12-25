@@ -1,13 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { XMLParser } from './xml-lite.mjs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PERSONAS } from '../avatar-state.mjs'
+import { PERSONA_STYLE } from '../src/pet-voice.mjs'
+import { normalize } from '../src/pet-prefs.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
+
+test('角色、图集、偏好和语音只保留黑猫和鲸尾少女', () => {
+  assert.deepEqual(PERSONAS, ['cat', 'whale-maid'])
+  assert.deepEqual(Object.keys(PERSONA_STYLE).sort(), PERSONAS)
+  for (const persona of PERSONAS) assert.equal(normalize({ persona }).persona, persona)
+  for (const [dir, suffix] of [['personas', '.svg'], ['pixel/art', '-sheet.atlas.json']]) {
+    const assets = readdirSync(join(ROOT, dir)).filter(file => file.endsWith(suffix)).sort()
+    assert.deepEqual(assets, PERSONAS.map(id => id + suffix))
+  }
+})
 
 test('每个 persona 都有 SVG 文件', () => {
   for (const p of PERSONAS) {

@@ -1,0 +1,181 @@
+{
+  "source": "tools/draw-cat-behavior.py",
+  "license": "MIT",
+  "assetRoot": "cat-behavior",
+  "cell": [
+    96,
+    96
+  ],
+  "video": {
+    "size": 512,
+    "fps": 25,
+    "codec": "vp9-alpha",
+    "crf": 32
+  },
+  "actions": {
+    "idle": {
+      "name": "待机",
+      "file": "待机.webm",
+      "frames": 8,
+      "durations": [
+        1160,
+        230,
+        70,
+        90,
+        70,
+        350,
+        160,
+        480
+      ]
+    },
+    "walk": {
+      "name": "走路",
+      "file": "走路.webm",
+      "frames": 8,
+      "durations": [
+        110,
+        100,
+        90,
+        100,
+        110,
+        100,
+        90,
+        100
+      ]
+    },
+    "run": {
+      "name": "奔跑",
+      "file": "奔跑.webm",
+      "frames": 6,
+      "durations": [
+        90,
+        80,
+        70,
+        80,
+        80,
+        70
+      ]
+    },
+    "crouch": {
+      "name": "蹲伏",
+      "file": "蹲伏.webm",
+      "frames": 4,
+      "durations": [
+        160,
+        180,
+        220,
+        180
+      ]
+    },
+    "stretch": {
+      "name": "伸懒腰",
+      "file": "伸懒腰.webm",
+      "frames": 6,
+      "durations": [
+        200,
+        160,
+        220,
+        440,
+        220,
+        200
+      ]
+    },
+    "groom": {
+      "name": "洗脸",
+      "file": "洗脸.webm",
+      "frames": 8,
+      "durations": [
+        240,
+        150,
+        130,
+        170,
+        180,
+        160,
+        180,
+        280
+      ]
+    },
+    "sleep": {
+      "name": "睡觉",
+      "file": "睡觉.webm",
+      "frames": 6,
+      "durations": [
+        520,
+        420,
+        420,
+        560,
+        520,
+        700
+      ]
+    },
+    "pounce": {
+      "name": "扑跃",
+      "file": "扑跃.webm",
+      "frames": 8,
+      "durations": [
+        250,
+        100,
+        90,
+        110,
+        90,
+        90,
+        120,
+        230
+      ]
+    },
+    "alert": {
+      "name": "警觉",
+      "file": "警觉.webm",
+      "frames": 4,
+      "durations": [
+        220,
+        260,
+        240,
+        360
+      ]
+    },
+    "yawn": {
+      "name": "打哈欠",
+      "file": "打哈欠.webm",
+      "frames": 6,
+      "durations": [
+        220,
+        180,
+        160,
+        420,
+        180,
+        240
+      ]
+    },
+    "knead": {
+      "name": "踩奶",
+      "file": "踩奶.webm",
+      "frames": 8,
+      "durations": [
+        180,
+        160,
+        150,
+        180,
+        160,
+        150,
+        180,
+        220
+      ]
+    },
+    "tail-flick": {
+      "name": "甩尾",
+      "file": "甩尾.webm",
+      "frames": 8,
+      "durations": [
+        120,
+        100,
+        90,
+        100,
+        120,
+        100,
+        90,
+        160
+      ]
+    }
+  }
+}
