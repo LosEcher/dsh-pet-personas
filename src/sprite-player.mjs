@@ -44,9 +44,15 @@ export const DEFAULT_TABLES = {
     'attention.raise': 'alert',
     // 干完一件活：放一次 happy（帧来自 atlas 的 happy 行），放完回落
     'task.done': 'happy',
+    'health.recovered': 'happy',
     // 摸一下：纯交互反馈，**不带任何事实**（2026-12-08）。它只借用 happy 行做一次小跳，
     // 不进区间栈、不改 sticky、不影响 status —— 所以"点一下"永远不会把 unknown 变成 happy。
     'pet.poke': 'happy',
+    // 指针笔划互动（见 pet-stroke.mjs）：同样是纯交互反馈，借现有行放一次就回落。
+    //   dizzy = 快速乱划 → alert 行（短促轻抖），purr = 慢速画弧 → happy 行（小跳）。
+    // 不新增图集行、不改业务状态契约；将来 cat-behavior 若接入行，可再换成更贴的动作。
+    'pet.dizzy': 'alert',
+    'pet.purr': 'happy',
   },
   /**
    * 事件 → **压过区间栈顶、但压不过一次性动作**的常驻覆盖（null = 清掉）。

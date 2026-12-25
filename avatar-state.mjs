@@ -7,16 +7,12 @@
  *   2. 任一维度 unknown ⇒ 表情不得是"开心/正常"，只能是「疑惑/看不清」。
  *      （"表情即谎报"是这类挂件最典型的翻车方式。）
  *   3. 交互只改变**表现**，不改变事实：hover/click 改变姿势与气泡，但 `pose.health` 保持原值，
- *      所以"点一下变高兴"不会污染状态判断。
- *   4. `reduceMotion` 一律关闭位移动画（只保留表情），这是 a11y 的硬要求。
+ *      所以"点一下变高兴"不会污染状态判断。笔划互动（`interaction.stroke`，见 src/pet-stroke.mjs）
+ *      一样只产出 `pose.petAction`，不改事实也不改表情。
+ *   4. `reduceMotion` 一律关闭位移动画（只保留表情），这是 a11y 的硬要求（笔划动作同此）。
  */
 
-export const PERSONAS = [
-  // 通用原型（无第三方权利）
-  'cat', 'dog', 'clip', 'lion', 'chibi',
-  // 参考图复刻的"AI 女仆"设定形象（用户确认：AI 生成、可自由使用）
-  'whale-maid', 'gpt-maid', 'gemini-maid', 'glm-maid', 'claude-maid', 'qwen-maid', 'grok-maid',
-]
+export const PERSONAS = ['cat', 'whale-maid']
 
 const HEALTH_FACE = { ok: 'happy', attention: 'worry', unknown: 'confused' }
 const ACTIVITY_POSE = { busy: 'work', idle: 'rest', unknown: 'idle-wait' }
@@ -24,7 +20,7 @@ const APPROVAL_MARK = { pending: 'exclaim', none: null, unknown: null }
 
 /**
  * @param {{health?: string, activity?: string, approval?: string}} status
- * @param {{hover?: boolean, click?: boolean, typing?: boolean, reduceMotion?: boolean, persona?: string}} [interaction]
+ * @param {{hover?: boolean, click?: boolean, typing?: boolean, stroke?: 'dizzy'|'purr'|'pet.dizzy'|'pet.purr'|null, reduceMotion?: boolean, persona?: string}} [interaction]
  */
 export function deriveAvatar(status = {}, interaction = {}) {
   const health = ['ok', 'attention', 'unknown'].includes(status.health) ? status.health : 'unknown'
@@ -32,6 +28,12 @@ export function deriveAvatar(status = {}, interaction = {}) {
   const approval = ['pending', 'none', 'unknown'].includes(status.approval) ? status.approval : 'unknown'
 
   const persona = PERSONAS.includes(interaction.persona) ? interaction.persona : 'cat'
+
+  // 笔划互动（src/pet-stroke.mjs 的产物）：只是交互层的"动作请求"，不改 health/activity/approval，
+  // 也不改由 health 决定的表情。接受短名 'dizzy'/'purr' 或事件名 'pet.dizzy'/'pet.purr'；
+  // reduceMotion 下不出任何动作（与 hoverLift/motion 的处理一致）。
+  const strokeRaw = typeof interaction.stroke === 'string' ? interaction.stroke.replace(/^pet\./, '') : ''
+  const petAction = !interaction.reduceMotion && (strokeRaw === 'dizzy' || strokeRaw === 'purr') ? strokeRaw : null
 
   // 表情：unknown 永远压过 happy（负向控制的核心）
   let face = HEALTH_FACE[health]
@@ -62,6 +64,9 @@ export function deriveAvatar(status = {}, interaction = {}) {
     body: ACTIVITY_POSE[activity],
     mark: APPROVAL_MARK[approval],
     persona,
+    // 交互层动作请求（'dizzy' | 'purr' | null）：给播放器放一次 oneshot（pet.dizzy / pet.purr），
+    // 只借用现有图集行，放完回落；永远不参与事实判定。
+    petAction,
     // 动画开关：reduceMotion 关掉所有位移，只留表情变化
     // activity=unknown 必须是「不呼吸」，不能与 idle 同款 —— 否则"不知道忙不忙"会被画成"闲着"
     motion: interaction.reduceMotion || activity === 'unknown' ? 'none' : activity === 'busy' ? 'bob-fast' : 'bob-slow',
